@@ -12,20 +12,50 @@ Bài kiểm tra **Buổi 4 – Học máy (Machine Learning)**. Ba bài dùng ch
 
 ## 👥 Sinh viên thực hiện
 
-| STT | Họ và tên |
-|:-:|---|
-| 1 | Lại Đỗ Minh Quân |
-| 2 | Nguyễn Vũ Thanh |
-| 3 | Hồ Ấn Triệu |
-| 4 | Nguyễn Thị Thủy Tiên |
+| STT | Họ và tên | GitHub |
+|:-:|---|---|
+| 1 | Lại Đỗ Minh Quân | [@MinhQuan1411](https://github.com/MinhQuan1411) |
+| 2 | Nguyễn Vũ Thanh | [@JustStarbon112](https://github.com/JustStarbon112) |
+| 3 | Hồ Ấn Triệu | [@HoAnTrieu](https://github.com/HoAnTrieu) |
+| 4 | Nguyễn Thị Thủy Tiên | [@ohgum998-max](https://github.com/ohgum998-max) |
 
 ## 1. Quy trình chung (giống nhau ở cả 3 bài)
 
+```mermaid
+flowchart TB
+    subgraph PREP["📂 Chuẩn bị dữ liệu"]
+        direction LR
+        A["Đọc dữ liệu"] --> B["Chọn đặc trưng"] --> C["StandardScaler<br/>z-score"]
+    end
+    subgraph CLU["🧠 Phân cụm"]
+        direction LR
+        D["KMeans<br/>k=3 · n_init=10 · random_state=42"] --> E["Trung bình theo cụm"] --> F["Sắp xếp cụm theo 'mức độ'"] --> G["🏷️ Gán nhãn dễ hiểu"]
+    end
+    subgraph RES["📊 Kết quả"]
+        direction LR
+        H["📝 Thống kê · nhận xét · giải pháp"]
+        I["💾 Lưu CSV kết quả"]
+        J["📈 Vẽ biểu đồ"]
+    end
+    C --> D
+    G --> H & I & J
+
+    classDef input fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef ctrl fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef comm fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#E65100
+    classDef proc fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#311B92
+    classDef store fill:#E0F7FA,stroke:#00ACC1,stroke-width:2px,color:#006064
+    classDef out fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    class A,B input
+    class C,D,E,F,G proc
+    class I store
+    class H,J out
+    style PREP fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style CLU fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style RES fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
 ```
-Đọc dữ liệu ─► Chọn đặc trưng ─► StandardScaler (z-score) ─► KMeans(k=3, n_init=10, random_state=42)
-      ─► Tính trung bình theo cụm ─► Sắp xếp cụm theo chỉ số "mức độ" ─► Gán nhãn dễ hiểu
-      ─► In thống kê, nhận xét, giải pháp ─► Lưu CSV kết quả ─► Vẽ biểu đồ
-```
+
+<sub>🟦 Đầu vào / cảm biến · 🟩 Vi điều khiển / bộ điều khiển · 🟨 Truyền thông · 🟪 Xử lý / AI · 🩵 Lưu trữ / Cloud · 🟥 Đầu ra / cơ cấu chấp hành</sub>
 
 - **Chuẩn hoá z-score** đưa mọi đặc trưng về trung bình 0, độ lệch chuẩn 1. Nếu không chuẩn hoá, đặc trưng có đơn vị lớn sẽ chi phối khoảng cách Euclid; ví dụ glucose ~200 mg/dL lấn át BMI ~30.
 - **K-Means** lặp hai bước: gán mỗi điểm vào tâm gần nhất, rồi dời tâm về trung bình cụm. Thuật toán dừng khi các tâm hội tụ, tức tổng bình phương khoảng cách trong cụm (inertia) đạt cực tiểu địa phương. `n_init=10` chạy lại 10 lần với tâm khởi tạo khác nhau và giữ lần tốt nhất. `random_state=42` giúp kết quả lặp lại được.
@@ -138,7 +168,7 @@ python Bai1-kiemtra.py
 |:-:|---|---|:-:|---|---|
 | 1 | Dữ liệu sức khoẻ bệnh nhân | `data/patient_health_clustering.csv` | 🟠 Trung bình | Nếu thay bằng dữ liệu bệnh nhân thật mà không ẩn danh sẽ lộ thông tin sức khoẻ | Chỉ dùng dữ liệu mẫu/ẩn danh; không đưa dữ liệu thật lên GitHub |
 | 2 | Đường dẫn tuyệt đối viết cứng (`C:\…`) | `Bai1-kiemtra.py`, `Bai2-kiemtra.py`, `Bai3-kiemtra.py` | 🟡 Thấp | Chạy trên máy khác sẽ lỗi, hoặc ghi/ghi đè file vào thư mục ngoài ý muốn nếu thư mục đó tồn tại | Đổi sang đường dẫn tương đối theo thư mục dự án (`pathlib.Path(__file__).parent`) hoặc tham số dòng lệnh |
-| 3 | `Bai1` đọc file `.csv` bằng `pd.read_excel` | `Bai1-kiemtra.py` | 🟡 Thấp | Chạy sẽ báo lỗi định dạng, không ra kết quả | Đổi sang `pd.read_csv` cho đúng định dạng file |
+| 3 | File Excel mang đuôi `.csv` | `data/energy_consumption_dataset.csv` (đọc bằng `pd.read_excel` trong `Bai1-kiemtra.py`) | 🟡 Thấp | Mở bằng công cụ CSV hoặc `pd.read_csv` sẽ báo lỗi định dạng, dễ gây nhầm lẫn | Đổi tên file thành `.xlsx` và sửa đường dẫn tương ứng trong code |
 | 4 | Thư viện không ghim phiên bản | `requirements.txt` | 🟡 Thấp | Cài vào thời điểm khác có thể kéo bản mới không tương thích hoặc bản đã bị lỗi bảo mật | Tạo môi trường ảo (`python -m venv .venv`), cài rồi `pip freeze > requirements.lock`; kiểm tra bằng `pip-audit` |
 
 ### ✅ Checklist trước khi chạy
