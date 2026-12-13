@@ -10,6 +10,15 @@ Bài kiểm tra **Buổi 4 – Học máy (Machine Learning)**. Ba bài dùng ch
 
 ---
 
+## 👥 Sinh viên thực hiện
+
+| STT | Họ và tên |
+|:-:|---|
+| 1 | Lại Đỗ Minh Quân |
+| 2 | Nguyễn Vũ Thanh |
+| 3 | Hồ Ấn Triệu |
+| 4 | Nguyễn Thị Thủy Tiên |
+
 ## 1. Quy trình chung (giống nhau ở cả 3 bài)
 
 ```
@@ -120,6 +129,21 @@ python Bai1-kiemtra.py
 - Tính điểm rủi ro trên dữ liệu **đã chuẩn hoá** (tổng z-score) hoặc có trọng số theo y văn. Có thể thử **Gaussian Mixture** hoặc **DBSCAN** cho cụm không có dạng cầu.
 - Giảm chiều bằng **PCA** để vẽ 2D/3D cho cả 5 đặc trưng. Phân tích thêm độ quan trọng của từng đặc trưng trong mỗi cụm.
 - Với bài toán có nhãn (bài 3), so sánh thêm mô hình có giám sát như Logistic Regression hay Random Forest.
+
+## 🔐 Lỗ hổng còn tồn tại & hướng khắc phục (dành cho người tải về sử dụng)
+
+> Đánh giá tĩnh mã nguồn ngày 13/12/2026. Dự án phục vụ **học tập**, chưa được kiểm thử bảo mật để dùng trong môi trường thật. Nếu tải về sử dụng, hãy đọc bảng dưới và khắc phục các mục 🔴 trước khi triển khai.
+
+| # | Lỗ hổng | Vị trí | Mức | Rủi ro | Cách khắc phục |
+|:-:|---|---|:-:|---|---|
+| 1 | Dữ liệu sức khoẻ bệnh nhân | `data/patient_health_clustering.csv` | 🟠 Trung bình | Nếu thay bằng dữ liệu bệnh nhân thật mà không ẩn danh sẽ lộ thông tin sức khoẻ | Chỉ dùng dữ liệu mẫu/ẩn danh; không đưa dữ liệu thật lên GitHub |
+| 2 | Đường dẫn tuyệt đối viết cứng (`C:\…`) | `Bai1-kiemtra.py`, `Bai2-kiemtra.py`, `Bai3-kiemtra.py` | 🟡 Thấp | Chạy trên máy khác sẽ lỗi, hoặc ghi/ghi đè file vào thư mục ngoài ý muốn nếu thư mục đó tồn tại | Đổi sang đường dẫn tương đối theo thư mục dự án (`pathlib.Path(__file__).parent`) hoặc tham số dòng lệnh |
+| 3 | `Bai1` đọc file `.csv` bằng `pd.read_excel` | `Bai1-kiemtra.py` | 🟡 Thấp | Chạy sẽ báo lỗi định dạng, không ra kết quả | Đổi sang `pd.read_csv` cho đúng định dạng file |
+| 4 | Thư viện không ghim phiên bản | `requirements.txt` | 🟡 Thấp | Cài vào thời điểm khác có thể kéo bản mới không tương thích hoặc bản đã bị lỗi bảo mật | Tạo môi trường ảo (`python -m venv .venv`), cài rồi `pip freeze > requirements.lock`; kiểm tra bằng `pip-audit` |
+
+### ✅ Checklist trước khi chạy
+
+- [ ] Sửa đường dẫn đọc/ghi CSV về thư mục `data/` và `results/` của repo.
 
 ---
 *Bài kiểm tra Buổi 4 – môn Học máy · Python, pandas, scikit-learn, matplotlib.*
