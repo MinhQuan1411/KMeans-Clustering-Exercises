@@ -19,6 +19,75 @@ Bài kiểm tra **Buổi 4 – Học máy (Machine Learning)**. Ba bài dùng ch
 | 3 | Hồ Ấn Triệu | [@HoAnTrieu](https://github.com/HoAnTrieu) |
 | 4 | Nguyễn Thị Thủy Tiên | [@ohgum998-max](https://github.com/ohgum998-max) |
 
+## 📊 Dữ liệu & tiền xử lý
+
+### Bộ dữ liệu (thư mục `data/`, có trong repo)
+
+| Bài | File | Số dòng × cột | Cột dùng để phân cụm | Cột **không** dùng | Giá trị thiếu |
+|---|---|---|---|---|---|
+| 1 | `energy_consumption_dataset.csv` (**thực chất là Excel .xlsx**) | **100 × 5** | `Energy_kWh` (2,0–8,7) · `Temperature_C` (25,0–34,1) · `Time_Hour` (0–23) | `ID`, `Label` (nhãn thật: Medium 48 · Low 28 · High 24) | 0 |
+| 2 | `ev_driving_behavior.csv` | **300 × 6** | `avg_speed_kmh` (30–130) · `avg_acceleration_ms2` (0,3–3,5) · `hard_braking_frequency` (0,1–19,8) · `charge_discharge_cycles` (61–279) · `battery_capacity_loss_per_1000km` (0,45–4,05 %) | `driver_id` | 0 |
+| 3 | `patient_health_clustering.csv` | **500 × 12** | `glucose_mg_dl` (62–224) · `insulin_uU_ml` (10–293) · `bmi` (18,5–41,9) · `blood_pressure_mmHg` (52–115) · `age` (18–70) | `patient_id`, `skin_thickness_mm`, `diabetes_pedigree_function`, `pregnancies`, `hba1c_percent`, `cholesterol_mg_dl`, `diabetes_outcome` (125 mắc / 375 không) | 0 |
+
+> Số liệu trên mình đếm trực tiếp từ các file trong `data/`. Cả 3 bộ đều **không có giá trị thiếu**, nên code không cần bước điền khuyết.
+
+### Các bước tiền xử lý
+
+```mermaid
+flowchart LR
+    subgraph IN["📥 Dữ liệu gốc · data/"]
+        D1["⚡ Bài 1 · 100 × 5<br/>file Excel đuôi .csv"]
+        D2["🚗 Bài 2 · 300 × 6<br/>CSV"]
+        D3["🩺 Bài 3 · 500 × 12<br/>CSV"]
+    end
+    subgraph PRE["🧹 Tiền xử lý"]
+        S["🔎 Chọn cột số<br/>bỏ ID và cột nhãn"] --> Z["📏 StandardScaler<br/>z = (x − μ) / σ<br/>fit trên toàn bộ"]
+    end
+    K["🧠 KMeans k = 3<br/>n_init 10 · seed 42"]
+    L["🏷️ Xếp cụm theo chỉ số<br/>→ nhãn dễ hiểu"]
+    O["💾 results/*.csv<br/>dữ liệu gốc + Cluster + nhãn"]
+    D1 -->|"3 cột"| S
+    D2 -->|"5 cột"| S
+    D3 -->|"5 / 11 cột"| S
+    Z --> K --> L --> O
+    classDef input fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef ctrl fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef comm fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#E65100
+    classDef proc fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#311B92
+    classDef store fill:#E0F7FA,stroke:#00ACC1,stroke-width:2px,color:#006064
+    classDef out fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    class D1,D2,D3 input
+    class S,Z comm
+    class K,L proc
+    class O out
+    style IN fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style PRE fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+```
+
+<sub>🟦 Dữ liệu vào · 🟨 Tiền xử lý · 🟪 Trích đặc trưng / mô hình · 🩵 Lưu trữ · 🟥 Đầu ra</sub>
+
+| # | Việc làm | Code | Lý do | Kết quả |
+|:-:|---|---|---|---|
+| 1 | Đọc dữ liệu | Bài 1: `pd.read_excel` · Bài 2, 3: `pd.read_csv` | File Bài 1 là Excel dù mang đuôi `.csv` | DataFrame 100 / 300 / 500 dòng |
+| 2 | **Chọn đặc trưng** | `X = df[[...]]` | Bỏ cột định danh (ID không mang thông tin) và cột **nhãn có sẵn** (`Label`, `diabetes_outcome`): phân cụm là học **không giám sát**, đưa nhãn vào sẽ "lộ đáp án" | 3 / 5 / 5 cột số |
+| 3 | **Chuẩn hoá z-score** | `StandardScaler().fit_transform(X)` | K-Means dùng khoảng cách Euclid: cột có thang lớn (glucose ~120, insulin ~114) sẽ lấn át cột nhỏ (BMI ~28) nếu không chuẩn hoá | Mỗi cột có trung bình 0, độ lệch chuẩn 1 |
+| 4 | Phân cụm | `KMeans(n_clusters=3, n_init=10, random_state=42)` | 3 mức: thấp / trung bình / cao | Cột `Cluster` ∈ {0, 1, 2} |
+| 5 | **Gán nhãn có nghĩa** | Sắp xếp cụm theo trung bình `Energy_kWh` / `battery_capacity_loss_per_1000km` / (glucose + insulin + BMI) | Số thứ tự cụm của K-Means là ngẫu nhiên, cần quy về tên dễ hiểu | `Predicted_Label`, `Driving_Behavior_Label`, `Health_Label` |
+
+### 🎯 Đầu vào → đầu ra
+
+| Bài | Đầu vào (sau chuẩn hoá) | Đầu ra |
+|---|---|---|
+| 1 | Vector **3 chiều**: điện năng, nhiệt độ, giờ | `Low` / `Medium` / `High` (mức tiêu thụ điện) |
+| 2 | Vector **5 chiều**: tốc độ, gia tốc, phanh gấp, chu kỳ sạc, % chai pin | `Battery Healthy` / `Moderate Wear` / `High Degradation` |
+| 3 | Vector **5 chiều**: glucose, insulin, BMI, huyết áp, tuổi | `Low` / `Medium` / `High Diabetes Risk` |
+
+**Vì sao chỉ chọn các cột này:**
+- **Bài 1:** 3 cột đo đạc duy nhất của bộ dữ liệu. `Label` được giữ lại để **đối chiếu sau** (khớp 95 %, xem mục 3), không đưa vào mô hình.
+- **Bài 2:** đủ 5 chỉ số hành vi lái và độ chai pin, chỉ bỏ mã tài xế.
+- **Bài 3:** chọn 5 chỉ số quen thuộc trong sàng lọc tiểu đường. **6 cột còn lại bị bỏ** (độ dày da, tiền sử gia đình, số lần mang thai, HbA1c, cholesterol) và `diabetes_outcome` được giữ để **kiểm tra** (123/123 ca bệnh rơi vào cụm nguy cơ cao).
+- Đầu ra là **1 nhãn trong 3 mức** vì đề bài yêu cầu chia 3 nhóm (k = 3 cố định).
+
 ## 1. Quy trình chung (giống nhau ở cả 3 bài)
 
 ```mermaid
@@ -151,6 +220,10 @@ python Bai1-kiemtra.py
 6. Bài 3 cộng thẳng glucose + insulin + BMI để tính điểm rủi ro. Ba chỉ số có thang đo khác nhau, nên glucose và insulin gần như quyết định toàn bộ điểm.
 7. Code ba bài lặp lại gần như nguyên khối, chưa tách thành hàm dùng chung. Biểu đồ chỉ hiển thị (`plt.show()`) mà không lưu thành file.
 8. Bài 2 và 3 kết luận dạng "nhân quả" (lái nhanh → chai pin), trong khi phân cụm chỉ cho thấy **tương quan**.
+9. **`Time_Hour` (Bài 1) được xem như số thực tuyến tính**: K-Means coi 23 h và 0 h cách nhau 23 đơn vị dù thực tế chỉ cách 1 giờ. Nên mã hoá giờ theo vòng tròn: `sin(2π·h/24)` và `cos(2π·h/24)`.
+10. **Bài 2 đưa `battery_capacity_loss_per_1000km` vào phân cụm rồi lại dùng chính cột đó để đặt tên cụm**, nên nhãn "chai pin" phần nào bị quyết định bởi chính biến cần giải thích. Muốn tìm **hành vi lái** gây chai pin thì nên phân cụm trên 4 cột hành vi, sau đó mới so độ chai pin giữa các cụm.
+11. **Bài 3 bỏ cột `hba1c_percent`**, chỉ số chẩn đoán tiểu đường quan trọng nhất (phản ánh đường huyết 2–3 tháng), cùng cholesterol và tiền sử gia đình. Không có phân tích nào giải thích vì sao bỏ.
+12. **`StandardScaler` nhạy với ngoại lai** (dùng trung bình và độ lệch chuẩn). Dữ liệu y tế thường lệch phải (insulin 10–293), nên vài giá trị rất cao có thể kéo lệch thang đo. Có thể thử `RobustScaler` hoặc biến đổi log trước khi chuẩn hoá.
 
 ## 8. Hướng khắc phục & tối ưu
 - Chọn k bằng **Elbow + Silhouette**. In thêm `silhouette_score`, `davies_bouldin_score`, và `adjusted_rand_score` khi có nhãn thật.
